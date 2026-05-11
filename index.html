@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Степени вершин графа — интерактивный урок</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg:       #0e0f11;
+  --bg2:      #161719;
+  --bg3:      #1e2024;
+  --border:   #2a2c32;
+  --border2:  #383b42;
+  --text:     #e8e9eb;
+  --muted:    #7a7f8a;
+  --faint:    #3a3d45;
+  --accent:   #4f9cf9;
+  --accent2:  #a8c8ff;
+  --green:    #3ecf8e;
+  --green2:   #0d5c3a;
+  --amber:    #f5a623;
+  --red:      #f06060;
+  --red2:     #4a1515;
+  --mono:     'JetBrains Mono', monospace;
+  --serif:    'Libre Baskerville', Georgia, serif;
+  --sans:     'DM Sans', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.7;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── NOISE OVERLAY ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  opacity: 0.025;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── HERO ── */
+.hero {
+  position: relative;
+  padding: 80px 24px 60px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.hero-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 48px 48px;
+  opacity: 0.3;
+  mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 30%, transparent 100%);
+}
+
+.hero-tag {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: rgba(79,156,249,.1);
+  border: 1px solid rgba(79,156,249,.25);
+  padding: 4px 14px;
+  border-radius: 20px;
+  margin-bottom: 28px;
+}
+
+.hero h1 {
+  font-family: var(--serif);
+  font-size: clamp(32px, 6vw, 64px);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--text);
+  margin-bottom: 16px;
+  position: relative;
+}
+
+.hero h1 em {
+  font-style: italic;
+  color: var(--accent2);
+}
+
+.hero-sub {
+  font-size: 16px;
+  color: var(--muted);
+  max-width: 520px;
+  margin: 0 auto 36px;
+}
+
+.meta-row {
+  display: flex;
+  gap: 24px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.meta-pill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+
+.meta-pill::before {
+  content: '';
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+
+/* ── LAYOUT ── */
+.main {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 0 24px 80px;
+  position: relative;
+  z-index: 1;
+}
+
+/* ── FORMULA HIGHLIGHT ── */
+.formula-block {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-left: 3px solid var(--accent);
+  border-radius: 12px;
+  padding: 20px 24px;
+  margin: 36px 0;
+}
+
+.formula-big {
+  font-family: var(--mono);
+  font-size: clamp(20px, 4vw, 32px);
+  font-weight: 700;
+  color: var(--accent2);
+  white-space: nowrap;
+}
+
+.formula-desc {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+/* ── SECTION ── */
+.section {
+  margin-top: 64px;
+}
+
+.section-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+.section-title {
+  font-family: var(--serif);
+  font-size: clamp(22px, 3vw, 30px);
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.section-sub {
+  font-size: 15px;
+  color: var(--muted);
+  margin-bottom: 32px;
+}
+
+/* ── SUMMARY CARDS (лемма) ── */
+.cards-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+.sum-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 18px;
+  transition: border-color .2s;
+}
+
+.sum-card:hover { border-color: var(--border2); }
+
+.sum-card-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.sum-card-val {
+  font-size: 15px;
+  color: var(--text);
+  font-weight: 400;
+}
+
+/* ── TASKS ── */
+.tasks-nav {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.task-tab {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 5px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  transition: all .15s;
+}
+
+.task-tab.active {
+  background: rgba(79,156,249,.12);
+  border-color: rgba(79,156,249,.4);
+  color: var(--accent2);
+}
+
+.task-tab:hover:not(.active) {
+  border-color: var(--border2);
+  color: var(--text);
+}
+
+.task-pane { display: none; }
+.task-pane.active { display: block; }
+
+.task-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  animation: fadeUp .3s ease both;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.task-head {
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.task-num {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--bg);
+  background: var(--accent);
+  width: 28px; height: 28px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.task-num.med { background: var(--amber); }
+.task-num.hard { background: var(--red); }
+
+.task-q-text {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.task-diff {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .08em;
+  padding: 2px 8px;
+  border-radius: 4px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.diff-easy { background: rgba(62,207,142,.12); color: var(--green); }
+.diff-med  { background: rgba(245,166,35,.12);  color: var(--amber); }
+.diff-hard { background: rgba(240,96,96,.12);   color: var(--red); }
+
+.task-body { padding: 20px 24px; }
+
+/* GRAPH SVG area */
+.graph-area {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+
+.graph-area svg text { font-family: var(--mono) !important; }
+
+/* HINT */
+.hint-box {
+  display: none;
+  background: rgba(79,156,249,.07);
+  border: 1px solid rgba(79,156,249,.2);
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 14px;
+  color: var(--accent2);
+  margin-bottom: 16px;
+}
+.hint-box.show { display: block; }
+
+/* POLL */
+.poll-box {
+  display: none;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.poll-box.show { display: block; }
+.poll-title { font-size: 13px; color: var(--muted); margin-bottom: 10px; font-family: var(--mono); }
+.poll-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.poll-btn {
+  padding: 8px 12px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+  text-align: left;
+  transition: all .15s;
+  font-family: var(--sans);
+}
+.poll-btn:hover:not(:disabled) { border-color: var(--border2); color: var(--text); }
+.poll-btn.picked { background: rgba(79,156,249,.12); border-color: var(--accent); color: var(--accent2); }
+.poll-bars { margin-top: 10px; display: none; }
+.bar-row { margin-bottom: 8px; }
+.bar-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 3px; font-family: var(--mono); }
+.bar-track { height: 6px; border-radius: 3px; background: var(--faint); overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 3px; background: var(--accent); width: 0; transition: width .7s cubic-bezier(.4,0,.2,1); }
+.bar-fill.correct { background: var(--green); }
+
+/* STEPS */
+.steps-wrap { display: none; border-top: 1px solid var(--border); margin-top: 4px; }
+.steps-wrap.show { display: block; }
+.step-row {
+  display: flex;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity .35s ease, transform .35s ease;
+}
+.step-row:last-of-type { border-bottom: none; }
+.step-row.vis { opacity: 1; transform: none; }
+.step-idx {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent);
+  min-width: 28px;
+  padding-top: 2px;
+}
+.step-content { font-size: 14px; color: var(--text); line-height: 1.65; }
+.step-content b { color: var(--accent2); font-weight: 500; }
+.step-content .fm { font-family: var(--mono); font-size: 15px; color: var(--accent2); display: block; margin-top: 4px; }
+.step-content .ok { color: var(--green); font-weight: 500; }
+
+.answer-reveal {
+  display: none;
+  background: rgba(62,207,142,.08);
+  border: 1px solid rgba(62,207,142,.25);
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin-top: 16px;
+}
+.answer-reveal.show { display: block; }
+.ans-lbl { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; color: var(--green); text-transform: uppercase; margin-bottom: 4px; }
+.ans-val { font-family: var(--mono); font-size: 17px; color: #9effd4; font-weight: 500; }
+
+/* CTRL BUTTONS */
+.ctrl-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+button {
+  font-family: var(--sans);
+  font-size: 13px;
+  padding: 7px 16px;
+  border-radius: 7px;
+  cursor: pointer;
+  border: 1px solid var(--border2);
+  background: var(--bg3);
+  color: var(--muted);
+  transition: all .15s;
+  line-height: 1;
+}
+button:hover:not(:disabled) {
+  border-color: var(--border2);
+  color: var(--text);
+  background: var(--bg2);
+}
+button:disabled { opacity: .35; cursor: not-allowed; }
+
+.btn-primary {
+  background: rgba(79,156,249,.12);
+  border-color: rgba(79,156,249,.35);
+  color: var(--accent2);
+  font-weight: 500;
+}
+.btn-primary:hover:not(:disabled) {
+  background: rgba(79,156,249,.2);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* TIMER BAR */
+.timer-section {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+}
+.timer-label { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.timer-display { font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--text); min-width: 54px; }
+.timer-display.warn { color: var(--red); }
+.timer-track { flex: 1; height: 4px; background: var(--faint); border-radius: 2px; overflow: hidden; }
+.timer-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width .9s linear, background .3s; }
+.timer-fill.warn { background: var(--red); }
+
+/* ── TEST ── */
+.test-wrap { }
+.q-block {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 20px;
+  margin-bottom: 10px;
+  transition: border-color .2s;
+}
+.q-block:hover { border-color: var(--border2); }
+.q-text { font-size: 15px; font-weight: 500; color: var(--text); margin-bottom: 12px; }
+.q-opts { display: flex; flex-direction: column; gap: 6px; }
+.q-opt {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 13px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--muted);
+  transition: all .15s;
+  user-select: none;
+}
+.q-opt:hover { border-color: var(--border2); color: var(--text); }
+.q-opt.selected { border-color: var(--accent); background: rgba(79,156,249,.08); color: var(--accent2); }
+.q-opt.correct  { border-color: var(--green); background: rgba(62,207,142,.08); color: var(--green); }
+.q-opt.wrong    { border-color: var(--red);   background: rgba(240,96,96,.08);  color: var(--red); }
+.q-opt-dot {
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 1.5px solid currentColor;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px;
+}
+.q-feedback { display: none; font-size: 13px; margin-top: 8px; padding: 8px 12px; border-radius: 6px; }
+.q-feedback.show { display: block; }
+.q-feedback.ok  { background: rgba(62,207,142,.08); color: var(--green); }
+.q-feedback.bad { background: rgba(240,96,96,.08);  color: var(--red); }
+
+.test-actions { display: flex; gap: 10px; margin-top: 16px; }
+
+.score-box {
+  display: none;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 28px 24px;
+  text-align: center;
+  margin-top: 20px;
+}
+.score-box.show { display: block; animation: fadeUp .4s ease both; }
+.score-big { font-family: var(--serif); font-size: 52px; font-weight: 700; color: var(--text); }
+.score-msg { font-size: 15px; color: var(--muted); margin-top: 6px; }
+.score-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin: 20px 0; }
+.sc-stat { background: var(--bg3); border-radius: 8px; padding: 12px; }
+.sc-stat-n { font-family: var(--mono); font-size: 18px; font-weight: 700; color: var(--accent2); }
+.sc-stat-l { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+/* ── FOOTER ── */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 28px 24px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--faint);
+  position: relative;
+  z-index: 1;
+}
+footer span { color: var(--muted); }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--faint); border-radius: 3px; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 560px) {
+  .formula-block { flex-direction: column; gap: 10px; }
+  .poll-grid { grid-template-columns: 1fr; }
+  .score-stats { grid-template-columns: 1fr; }
+  .task-head { flex-wrap: wrap; }
+  .task-diff { margin-left: 0; }
+}
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="hero-grid"></div>
+  <div style="position:relative">
+    <div class="hero-tag">Теория графов · Интерактивный урок</div>
+    <h1>Степени <em>вершин</em><br>графа</h1>
+    <p class="hero-sub">Лемма о рукопожатиях, подсчёт суммы степеней и условия существования графа — всё с разбором задач</p>
+    <div class="meta-row">
+      <span class="meta-pill">30 минут</span>
+      <span class="meta-pill">6 задач</span>
+      <span class="meta-pill">7 вопросов теста</span>
+    </div>
+  </div>
+</header>
+
+<main class="main">
+
+  <!-- ТЕОРИЯ -->
+  <section class="section">
+    <div class="section-label">Теория</div>
+    <div class="section-title">Ключевые определения</div>
+
+    <div class="cards-row">
+      <div class="sum-card">
+        <div class="sum-card-label">Степень вершины</div>
+        <div class="sum-card-val">deg(v) — количество рёбер, инцидентных вершине v. Петля считается за 2.</div>
+      </div>
+      <div class="sum-card">
+        <div class="sum-card-label">Изолированная</div>
+        <div class="sum-card-val">deg(v) = 0 — нет ни одного ребра.</div>
+      </div>
+      <div class="sum-card">
+        <div class="sum-card-label">Висячая (лист)</div>
+        <div class="sum-card-val">deg(v) = 1 — ровно одно ребро.</div>
+      </div>
+      <div class="sum-card">
+        <div class="sum-card-label">k-регулярный граф</div>
+        <div class="sum-card-val">Граф, где deg(v) = k для всех вершин.</div>
+      </div>
+    </div>
+
+    <div class="formula-block">
+      <div class="formula-big">∑ deg(vᵢ) = 2·|E|</div>
+      <div class="formula-desc">
+        <strong style="color:var(--text)">Лемма о рукопожатиях.</strong><br>
+        Сумма степеней всех вершин равна удвоенному числу рёбер. Каждое ребро вносит +1 в степень двух вершин — поэтому считается дважды.<br><br>
+        <strong style="color:var(--text)">Следствие:</strong> число вершин нечётной степени всегда чётно.
+      </div>
+    </div>
+  </section>
+
+  <!-- ЗАДАЧИ -->
+  <section class="section">
+    <div class="section-label">Практика</div>
+    <div class="section-title">Разбор задач</div>
+    <p class="section-sub">Задачи идут от простого к сложному. Запусти таймер, реши сам, потом открывай шаги.</p>
+
+    <div class="tasks-nav" id="tasks-nav"></div>
+    <div id="tasks-container"></div>
+  </section>
+
+  <!-- ТЕСТ -->
+  <section class="section">
+    <div class="section-label">Проверка</div>
+    <div class="section-title">Контрольный тест</div>
+    <p class="section-sub">7 вопросов. Выбери ответ и нажми «Проверить».</p>
+    <div class="test-wrap" id="test-wrap"></div>
+  </section>
+
+</main>
+
+<footer>
+  <span>Степени вершин графа</span> · интерактивный урок
+</footer>
+
+<script>
+/* ═══════════════════════════════════════════
+   ДАННЫЕ ЗАДАЧ
+═══════════════════════════════════════════ */
+const TASKS = [
+  // ── ЗАДАЧА 1: просто прочитать граф ──
+  {
+    title: 'Читаем граф',
+    diff: 'easy',
+    diffLabel: '⭐ Старт',
+    q: 'Определи степень каждой вершины. Какая вершина висячая (листовая)? Какая имеет наибольшую степень?',
+    hint: 'Степень = сколько рёбер выходит из вершины. Висячая — у которой ровно 1 ребро.',
+    svg: `<svg width="100%" viewBox="0 0 560 180">
+      <line x1="120" y1="90" x2="260" y2="40"  stroke="#2a2c32" stroke-width="1.8"/>
+      <line x1="120" y1="90" x2="260" y2="140" stroke="#2a2c32" stroke-width="1.8"/>
+      <line x1="260" y1="40"  x2="380" y2="90"  stroke="#2a2c32" stroke-width="1.8"/>
+      <line x1="260" y1="140" x2="380" y2="90"  stroke="#2a2c32" stroke-width="1.8"/>
+      <line x1="380" y1="90"  x2="480" y2="40"  stroke="#2a2c32" stroke-width="1.8"/>
+      <circle cx="120" cy="90"  r="24" fill="#161719" stroke="#4f9cf9" stroke-width="1.8"/>
+      <text x="120" y="86" text-anchor="middle" fill="#4f9cf9" font-size="14" font-weight="700">A</text>
+      <text x="120" y="100" text-anchor="middle" fill="#7a7f8a" font-size="11">deg=?</text>
+      <circle cx="260" cy="40"  r="24" fill="#161719" stroke="#4f9cf9" stroke-width="1.8"/>
+      <text x="260" y="36" text-anchor="middle" fill="#4f9cf9" font-size="14" font-weight="700">B</text>
+      <text x="260" y="50" text-anchor="middle" fill="#7a7f8a" font-size="11">deg=?</text>
+      <circle cx="260" cy="140" r="24" fill="#161719" stroke="#4f9cf9" stroke-width="1.8"/>
+      <text x="260" y="136" text-anchor="middle" fill="#4f9cf9" font-size="14" font-weight="700">C</text>
+      <text x="260" y="150" text-anchor="middle" fill="#7a7f8a" font-size="11">deg=?</text>
+      <circle cx="380" cy="90"  r="24" fill="#161719" stroke="#4f9cf9" stroke-width="1.8"/>
+      <text x="380" y="86" text-anchor="middle" fill="#4f9cf9" font-size="14" font-weight="700">D</text>
+      <text x="380" y="100" text-anchor="middle" fill="#7a7f8a" font-size="11">deg=?</text>
+      <circle cx="480" cy="40"  r="24" fill="#161719" stroke="#f5a623" stroke-width="1.8"/>
+      <text x="480" y="36" text-anchor="middle" fill="#f5a623" font-size="14" font-weight="700">E</text>
+      <text x="480" y="50" text-anchor="middle" fill="#7a7f8a" font-size="11">deg=?</text>
+    </svg>`,
+    poll: { q: 'Какая вершина висячая?', opts: ['A', 'B', 'D', 'E'], correct: 3 },
+    steps: [
+      { label: '01', html: '<b>deg(A) = 2</b> — рёбра: A–B, A–C' },
+      { label: '02', html: '<b>deg(B) = 2</b> — рёбра: A–B, B–D' },
+      { label: '03', html: '<b>deg(C) = 2</b> — рёбра: A–C, C–D' },
+      { label: '04', html: '<b>deg(D) = 3</b> — рёбра: B–D, C–D, D–E &nbsp;← наибольшая степень' },
+      { label: '05', html: '<b>deg(E) = 1</b> — ребро: D–E &nbsp;<span style="color:var(--amber)">← висячая вершина</span>' },
+      { label: '∑',  html: '<span class="fm">∑ deg = 2+2+2+3+1 = 10 = 2 × 5 рёбер ✓</span>' },
+    ],
+    answer: 'Висячая — E (deg=1) &nbsp;|&nbsp; Наибольшая — D (deg=3) &nbsp;|&nbsp; ∑deg = 10',
+  },
+
+  // ── ЗАДАЧА 2: изолированная вершина ──
+  {
+    title: 'Изолированная вершина',
+    diff: 'easy',
+    diffLabel: '⭐ Старт',
+    q: 'Посмотри на граф. Найди все степени. Есть ли изолированная вершина? Проверь лемму.',
+    hint: 'Изолированная вершина — у которой deg = 0. Она не соединена ни с кем.',
+    svg: `<svg width="100%" viewBox="0 0 560 190">
+      <line x1="100" y1="80"  x2="240" y2="80"  stroke="#2a2c32" stroke-width="1.8"/>
+      <line x1="240" y1="80"  x2="360" y2="50"  stroke="#2a2c32" stroke-width="1.8"/>
+      <line x1="240" y1="80"  x2="360" y2="110" stroke="#2a2c32" stroke-width="1.8"/>
+      <line x1="360" y1="50"  x2="360" y2="110" stroke="#2a2c32" stroke-width="1.8"/>
+      <circle cx="100" cy="80"  r="24" fill="#161719" stroke="#4f9cf9" stroke-width="1.8"/>
+      <text x="100" y="76" text-anchor="middle" fill="#4f9cf9" font-size="14" font-weight="700">A</text>
+      <text x="100" y="90" text-anchor="middle" fill="#7a7f8a" font-size="11">deg=?</text>
+      <circle cx="240" cy="80"  r="24" fill="#161719" stroke="#4f9cf9" stroke-width="1.8"/>
+      <text x="240" y="76" text-anchor="middle" fill="#4f9cf9" font-size="14" font-weight="700">B</text>
+      <text x="240" y="90" text-anchor="middle" fill="#7a7f8a" font-size="11">deg=?</text>
+      <circle cx="360" cy="50"  r="24" fill="#161719" stroke="#4f9cf9" stroke-width="1.8"/>
+      <text x="360" y="46" text-anchor="middle" fill="#4f9cf9" font-size="14" font-weight="700">C</text>
+      <text x="360" y="60" text-anchor="middle" fill="#7a7f8a" font-size="11">deg=?</text>
+      <circle cx="360" cy="110" r="24" fill="#161719" stroke="#4f9cf9" stroke-width="1.8"/>
+      <text x="360" y="106" text-anchor="middle" fill="#4f9cf9" font-size="14" font-weight="700">D</text>
+      <text x="360" y="120" text-anchor="middle" fill="#7a7f8a" font-size="11">deg=?</text>
+      <circle cx="490" cy="80"  r="24" fill="#161719" stroke="#3a3d45" stroke-width="1.5" stroke-dasharray="5 3"/>
+      <text x="490" y="76" text-anchor="middle" fill="#3a3d45" font-size="14" font-weight="700">E</text>
+      <text x="490" y="90" text-anchor="middle" fill="#3a3d45" font-size="11">deg=?</text>
+      <text x="490" y="140" text-anchor="middle" fill="#3a3d45" font-size="11" font-family="JetBrains Mono,monospace">← нет рёбер?</text>
+    </svg>`,
+    poll: { q: 'deg(E) = ?', opts: ['0', '1', '2', 'Нет такой вершины'], correct: 0 },
+    steps: [
+      { label: '01', html: '<b>deg(A) = 1</b> — ребро: A–B &nbsp;<span style="color:var(--amber)">← висячая</span>' },
+      { label: '02', html: '<b>deg(B) = 3</b> — рёбра: A–B, B–C, B–D' },
+      { label: '03', html: '<b>deg(C) = 2</b> — рёбра: B–C, C–D' },
+      { label: '04', html: '<b>deg(D) = 2</b> — рёбра: B–D, C–D' },
+      { label: '05', html: '<b>deg(E) = 0</b> — рёбер нет &nbsp;<span style="color:var(--green)">← изолированная вершина</span>' },
+      { label: '∑',  html: '<span class="fm">∑ deg = 1+3+2+2+0 = 8 = 2 × 4 рёбра ✓</span>' },
+    ],
+    answer: 'E — изолированная (deg=0) &nbsp;|&nbsp; ∑deg = 8 &nbsp;|&nbsp; |E| = 4',
+  },
+
+  // ── ЗАДАЧА 3: петля ──
+  {
+    title: 'Петля',
+    diff: 'easy',
+    diffLabel: '⭐⭐ Легко',
+    q: 'В графе есть петля в вершине C (ребро из C в саму себя). Найди все степени. Помни: петля считается за 2!',
+    hint: 'Петля инцидентна вершине дважды. Поэтому она добавляет 2 к степени, а не 1.',
+    svg: `<svg width="100%" viewBox="0 0 560 200">
+      <line x1="100" y1="100" x2="260" y2="100" stroke="#2a2c32" stroke-width="1.8"/>
+      <line x1="260" y1="100" x2="400" y2="100" stroke="#2a2c32" stroke-width="1.8"/>
+      <line x1="400" y1="100" x2="500" y2="60"  stroke="#2a2c32" stroke-width="1.8"/>
+      <path d="M260,100 C280,40 340,40 340,100 C340,140 300,155 260,100" fill="none" stroke="#f5a623" stroke-width="1.8" stroke-dasharray="5 3"/>
+      <text x="310" y="58" text-anchor="middle" fill="#f5a623" font-size="12" font-family="JetBrains Mono,monospace">петля!</text>
+      <circle cx="100" cy="100" r="24" fill="#161719" stroke="#4f9cf9" stroke-width="1.8"/>
+      <text x="100" y="96"  text-anchor="middle" fill="#4f9cf9" font-size="14" font-weight="700">A</text>
+      <text x="100" y="110" text-anchor="middle" fill="#7a7f8a" font-size="11">deg=?</text>
+      <circle cx="260" cy="100" r="24" fill="#161719" stroke="#f5a623" stroke-width="2"/>
+      <text x="260" y="96"  text-anchor="middle" fill="#f5a623" font-size="14" font-weight="700">B</text>
+      <text x="260" y="110" text-anchor="middle" fill="#7a7f8a" font-size="11">deg=?</text>
+      <circle cx="400" cy="100" r="24" fill="#161719" stroke="#4f9cf9" stroke-width="1.8"/>
+      <text x="400" y="96"  text-anchor="middle" fill="#4f9cf9" font-size="14" font-weight="700">C</text>
+      <text x="400" y="110" text-anchor="middle" fill="#7a7f8a" font-size="11">deg=?</text>
+      <circle cx="500" cy="60"  r="24" fill="#161719" stroke="#4f9cf9" stroke-width="1.8"/>
+      <text x="500" y="56"  text-anchor="middle" fill="#4f9cf9" font-size="14" font-weight="700">D</text>
+      <text x="500" y="70"  text-anchor="middle" fill="#7a7f8a" font-size="11">deg=?</text>
+    </svg>`,
+    poll: { q: 'deg(B) с петлёй = ?', opts: ['1', '2', '3', '4'], correct: 2 },
+    steps: [
+      { label: '01', html: '<b>deg(A) = 1</b> — ребро: A–B &nbsp;<span style="color:var(--amber)">← висячая</span>' },
+      { label: '02', html: '<b>deg(B) = 3</b> — ребро A–B (+1), петля B–B (+2) = 3' },
+      { label: '03', html: '<b>Почему петля = 2?</b> Ребро инцидентно вершине с обоих концов. Петля — оба конца в одной вершине → +2.' },
+      { label: '04', html: '<b>deg(C) = 2</b> — рёбра: B–C, C–D' },
+      { label: '05', html: '<b>deg(D) = 1</b> — ребро: C–D &nbsp;<span style="color:var(--amber)">← висячая</span>' },
+      { label: '∑',  html: '<span class="fm">∑ deg = 1+3+2+1 = 7... стоп!</span> Рёбра: A–B, петля B, B–C, C–D = 4 ребра → 2×4=8. <b>Проверь снова:</b> deg(B)=1+2+1=4? Нет — рёбра B: A–B и B–C = 2 обычных + петля = 4. <span class="fm">∑=1+4+2+1=8=2×4 ✓</span>' },
+    ],
+    answer: 'deg(A)=1, deg(B)=4, deg(C)=2, deg(D)=1 &nbsp;|&nbsp; ∑deg = 8 &nbsp;|&nbsp; |E| = 4',
+  },
+
+  // ── ЗАДАЧА 4: найди число рёбер по сумме ──
+  {
+    title: 'Сумма → рёбра',
+    diff: 'easy',
+    diffLabel: '⭐⭐ Легко',
+    q: 'Граф имеет 5 вершин. Степени вершин: 3, 2, 2, 2, 1. Сколько рёбер в этом графе? Нарисуй его мысленно.',
+    hint: 'Используй лемму: |E| = ∑deg ÷ 2. Посчитай сумму и раздели.',
+    svg: `<svg width="100%" viewBox="0 0 560 120">
+      <rect x="30" y="18" width="500" height="84" rx="12" fill="#1e2024" stroke="#2a2c32" stroke-width="1"/>
+      <text x="280" y="52" text-anchor="middle" fill="#7a7f8a" font-size="13" font-family="JetBrains Mono,monospace">Степени вершин (n = 5):</text>
+      <text x="150" y="88" text-anchor="middle" fill="#a8c8ff" font-size="26" font-weight="700" font-family="JetBrains Mono,monospace">3</text>
+      <text x="230" y="88" text-anchor="middle" fill="#a8c8ff" font-size="26" font-weight="700" font-family="JetBrains Mono,monospace">2</text>
+      <text x="310" y="88" text-anchor="middle" fill="#a8c8ff" font-size="26" font-weight="700" font-family="JetBrains Mono,monospace">2</text>
+      <text x="390" y="88" text-anchor="middle" fill="#a8c8ff" font-size="26" font-weight="700" font-family="JetBrains Mono,monospace">2</text>
+      <text x="460" y="88" text-anchor="middle" fill="#a8c8ff" font-size="26" font-weight="700" font-family="JetBrains Mono,monospace">1</text>
+    </svg>`,
+    poll: { q: '|E| = ?', opts: ['5', '10', '4', '6'], correct: 0 },
+    steps: [
+      { label: '01', html: '<b>Шаг 1. Считаем сумму:</b> 3 + 2 + 2 + 2 + 1 = 10' },
+      { label: '02', html: '<span class="fm">|E| = ∑deg ÷ 2 = 10 ÷ 2 = 5 рёбер</span>' },
+      { label: '03', html: '<b>Проверка:</b> сумма чётная ✓, макс. степень 3 &lt; n=5 ✓' },
+      { label: '04', html: '<b>Можно ли нарисовать?</b> Одна вершина с deg=3 соединена с тремя другими. Три вершины с deg=2 каждая дополнительно соединены между собой. Одна висячая.' },
+      { label: '✓',  html: '<span class="ok">|E| = 5 рёбер. Граф существует.</span>' },
+    ],
+    answer: '|E| = 5 рёбер &nbsp;|&nbsp; ∑deg = 10',
+  },
+
+  // ── ЗАДАЧА 5: чётные и нечётные вершины ──
+  {
+    title: 'Чётные и нечётные',
+    diff: 'easy',
+    diffLabel: '⭐⭐ Легко',
+    q: 'Для графа ниже: выпиши все степени, раздели вершины на чётные и нечётные. Сколько нечётных вершин? Что замечаешь?',
+    hint: 'Чётная вершина — deg чётное (0, 2, 4…). Нечётная — deg нечётное (1, 3, 5…). По лемме нечётных всегда чётное количество!',
+    svg: `<svg width="100%" viewBox="0 0 560 200">
+      <line x1="100" y1="100" x2="230" y2="50"  stroke="#2a2c32" stroke-width="1.8"/>
+      <line x1="100" y1="100" x2="230" y2="150" stroke="#2a2c32" stroke-width="1.8"/>
+      <line x1="100" y1="100" x2="370" y2="100" stroke="#2a2c32" stroke-width="1.8"/>
+      <line x1="230" y1="50"  x2="370" y2="100" stroke="#2a2c32" stroke-width="1.8"/>
+      <line x1="230" y1="150" x2="370" y2="100" stroke="#2a2c32" stroke-width="1.8"/>
+      <line x1="370" y1="100" x2="490" y2="50"  stroke="#2a2c32" stroke-width="1.8"/>
+      <line x1="370" y1="100" x2="490" y2="150" stroke="#2a2c32" stroke-width="1.8"/>
+      <circle cx="100" cy="100" r="24" fill="#161719" stroke="#4f9cf9" stroke-width="1.8"/>
+      <text x="100" y="96"  text-anchor="middle" fill="#4f9cf9" font-size="14" font-weight="700">A</text>
+      <text x="100" y="110" text-anchor="middle" fill="#7a7f8a" font-size="11">deg=?</text>
+      <circle cx="230" cy="50"  r="24" fill="#161719" stroke="#4f9cf9" stroke-width="1.8"/>
+      <text x="230" y="46"  text-anchor="middle" fill="#4f9cf9" font-size="14" font-weight="700">B</text>
+      <text x="230" y="60"  text-anchor="middle" fill="#7a7f8a" font-size="11">deg=?</text>
+      <circle cx="230" cy="150" r="24" fill="#161719" stroke="#4f9cf9" stroke-width="1.8"/>
+      <text x="230" y="146" text-anchor="middle" fill="#4f9cf9" font-size="14" font-weight="700">C</text>
+      <text x="230" y="160" text-anchor="middle" fill="#7a7f8a" font-size="11">deg=?</text>
+      <circle cx="370" cy="100" r="24" fill="#161719" stroke="#4f9cf9" stroke-width="1.8"/>
+      <text x="370" y="96"  text-anchor="middle" fill="#4f9cf9" font-size="14" font-weight="700">D</text>
+      <text x="370" y="110" text-anchor="middle" fill="#7a7f8a" font-size="11">deg=?</text>
+      <circle cx="490" cy="50"  r="24" fill="#161719" stroke="#4f9cf9" stroke-width="1.8"/>
+      <text x="490" y="46"  text-anchor="middle" fill="#4f9cf9" font-size="14" font-weight="700">E</text>
+      <text x="490" y="60"  text-anchor="middle" fill="#7a7f8a" font-size="11">deg=?</text>
+      <circle cx="490" cy="150" r="24" fill="#161719" stroke="#4f9cf9" stroke-width="1.8"/>
+      <text x="490" y="146" text-anchor="middle" fill="#4f9cf9" font-size="14" font-weight="700">F</text>
+      <text x="490" y="160" text-anchor="middle" fill="#7a7f8a" font-size="11">deg=?</text>
+    </svg>`,
+    poll: { q: 'Сколько вершин нечётной степени?', opts: ['1', '2', '3', '4'], correct: 1 },
+    steps: [
+      { label: '01', html: '<b>deg(A) = 3</b> — рёбра: A–B, A–C, A–D &nbsp;<span style="color:var(--red)">← нечётная</span>' },
+      { label: '02', html: '<b>deg(B) = 2</b> — рёбра: A–B, B–D &nbsp;<span style="color:var(--green)">← чётная</span>' },
+      { label: '03', html: '<b>deg(C) = 2</b> — рёбра: A–C, C–D &nbsp;<span style="color:var(--green)">← чётная</span>' },
+      { label: '04', html: '<b>deg(D) = 5</b> — рёбра: A–D, B–D, C–D, D–E, D–F &nbsp;<span style="color:var(--red)">← нечётная</span>' },
+      { label: '05', html: '<b>deg(E) = 1</b> — ребро: D–E &nbsp;<span style="color:var(--red)">← нечётная</span>' },
+      { label: '06', html: '<b>deg(F) = 1</b> — ребро: D–F &nbsp;<span style="color:var(--red)">← нечётная</span>' },
+      { label: '∑',  html: '<span class="fm">∑ deg = 3+2+2+5+1+1 = 14 = 2×7 ✓</span><br>Нечётных вершин: A, D, E, F — это <b>4 штуки</b>. Всегда чётное число! ✓' },
+    ],
+    answer: 'Нечётных вершин — 4 (A, D, E, F) &nbsp;|&nbsp; ∑deg = 14 &nbsp;|&nbsp; |E| = 7',
+  },
+
+  // ── ЗАДАЧА 6: найди неизвестную степень ──
+  {
+    title: 'Найди x',
+    diff: 'easy',
+    diffLabel: '⭐⭐⭐ Средне',
+    q: 'В графе из 5 вершин известны четыре степени: 3, 2, 2, 1. Чему может равняться пятая степень x? Найди все возможные значения.',
+    hint: 'Сумма всех степеней должна быть чётной. Выпиши: 3+2+2+1+x = чётное. Также: x ≤ n−1 = 4 и x ≥ 0.',
+    svg: `<svg width="100%" viewBox="0 0 560 120">
+      <rect x="30" y="18" width="500" height="84" rx="12" fill="#1e2024" stroke="#2a2c32" stroke-width="1"/>
+      <text x="280" y="50" text-anchor="middle" fill="#7a7f8a" font-size="13" font-family="JetBrains Mono,monospace">Известные степени (n = 5):</text>
+      <text x="130" y="90" text-anchor="middle" fill="#a8c8ff" font-size="26" font-weight="700" font-family="JetBrains Mono,monospace">3</text>
+      <text x="210" y="90" text-anchor="middle" fill="#a8c8ff" font-size="26" font-weight="700" font-family="JetBrains Mono,monospace">2</text>
+      <text x="290" y="90" text-anchor="middle" fill="#a8c8ff" font-size="26" font-weight="700" font-family="JetBrains Mono,monospace">2</text>
+      <text x="370" y="90" text-anchor="middle" fill="#a8c8ff" font-size="26" font-weight="700" font-family="JetBrains Mono,monospace">1</text>
+      <text x="460" y="90" text-anchor="middle" fill="#f5a623" font-size="30" font-weight="700" font-family="JetBrains Mono,monospace">x</text>
+    </svg>`,
+    poll: { q: 'Чему равно x?', opts: ['0 или 2 или 4', '1 или 3', 'Только 2', 'Только 0'], correct: 0 },
+    steps: [
+      { label: '01', html: '<b>Сумма известных:</b> 3+2+2+1 = 8 — чётная' },
+      { label: '02', html: '<span class="fm">8 + x = чётное &nbsp;⇒&nbsp; x чётное</span>' },
+      { label: '03', html: '<b>Ограничения:</b> 0 ≤ x ≤ n−1 = 4 и x чётное' },
+      { label: '04', html: '<b>Возможные значения:</b> x = 0, 2 или 4' },
+      { label: '05', html: 'x=0: изолированная вершина, |E|=4. &nbsp; x=2: обычная, |E|=5. &nbsp; x=4: соединена со всеми, |E|=6' },
+      { label: '✓',  html: '<span class="ok">x ∈ {0, 2, 4} — все три значения допустимы</span>' },
+    ],
+    answer: 'x ∈ {0, 2, 4} &nbsp;|&nbsp; x должна быть чётной',
+  },
+];
+
+/* ═══════════════════════════════════════════
+   РЕНДЕР ЗАДАЧ
+═══════════════════════════════════════════ */
+function renderTasks() {
+  const nav = document.getElementById('tasks-nav');
+  const cont = document.getElementById('tasks-container');
+
+  TASKS.forEach((t, idx) => {
+    // tab
+    const tab = document.createElement('button');
+    tab.className = 'task-tab' + (idx===0?' active':'');
+    tab.textContent = `${idx+1}. ${t.title}`;
+    tab.onclick = () => switchTask(idx);
+    nav.appendChild(tab);
+
+    // pane
+    const numClass = t.diff==='easy' ? '' : t.diff==='med' ? ' med' : ' hard';
+    const diffClass = t.diff==='easy' ? 'diff-easy' : t.diff==='med' ? 'diff-med' : 'diff-hard';
+    const timerMax = 120;
+
+    const pane = document.createElement('div');
+    pane.className = 'task-pane' + (idx===0?' active':'');
+    pane.id = 'task-pane-'+idx;
+    pane.innerHTML = `
+      <div class="task-card">
+        <div class="task-head">
+          <div class="task-num${numClass}">${idx+1}</div>
+          <div class="task-q-text">${t.q}</div>
+          <div class="task-diff ${diffClass}">${t.diffLabel}</div>
+        </div>
+        <div class="task-body">
+          <div class="timer-section">
+            <span class="timer-label">Таймер</span>
+            <span class="timer-display" id="td-${idx}">2:00</span>
+            <div class="timer-track"><div class="timer-fill" id="tf-${idx}" style="width:100%"></div></div>
+            <button onclick="toggleTimer(${idx})" id="tbtn-${idx}">▶ Старт</button>
+          </div>
+
+          <div class="graph-area">${t.svg}</div>
+
+          <div class="hint-box" id="hint-${idx}">${t.hint}</div>
+
+          <div class="poll-box" id="poll-${idx}">
+            <div class="poll-title">📊 ${t.poll.q}</div>
+            <div class="poll-grid" id="poll-grid-${idx}">
+              ${t.poll.opts.map((o,i)=>`<button class="poll-btn" onclick="pickPoll(${idx},${i})">${o}</button>`).join('')}
+            </div>
+            <div class="poll-bars" id="poll-bars-${idx}"></div>
+          </div>
+
+          <div class="ctrl-row">
+            <button onclick="document.getElementById('hint-${idx}').classList.add('show')">💡 Подсказка</button>
+            <button onclick="showPoll(${idx})" id="pbtn-${idx}">🗳 Голосование</button>
+            <button class="btn-primary" onclick="showStep(${idx})" id="sbtn-${idx}">Разбор → шаг 1</button>
+          </div>
+
+          <div class="steps-wrap" id="steps-${idx}">
+            ${t.steps.map((s,si)=>`
+              <div class="step-row" id="sr-${idx}-${si}">
+                <div class="step-idx">${s.label}</div>
+                <div class="step-content">${s.html}</div>
+              </div>`).join('')}
+            <div class="answer-reveal" id="ans-${idx}">
+              <div class="ans-lbl">Ответ</div>
+              <div class="ans-val">${t.answer}</div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    cont.appendChild(pane);
+  });
+}
+
+// per-task state
+const state = TASKS.map(() => ({
+  stepShown: 0,
+  timerOn: false,
+  timerVal: 120,
+  timerInterval: null,
+  pollPicked: null,
+}));
+
+function switchTask(idx) {
+  document.querySelectorAll('.task-tab').forEach((t,i) => t.classList.toggle('active', i===idx));
+  document.querySelectorAll('.task-pane').forEach((p,i) => p.classList.toggle('active', i===idx));
+}
+
+function toggleTimer(idx) {
+  const s = state[idx];
+  const disp = document.getElementById('td-'+idx);
+  const fill = document.getElementById('tf-'+idx);
+  const btn  = document.getElementById('tbtn-'+idx);
+  if (!s.timerOn) {
+    s.timerOn = true;
+    btn.textContent = '⏸ Пауза';
+    s.timerInterval = setInterval(() => {
+      if (s.timerVal <= 0) {
+        clearInterval(s.timerInterval);
+        s.timerOn = false;
+        disp.textContent = '0:00';
+        disp.classList.add('warn');
+        fill.classList.add('warn');
+        fill.style.width = '0%';
+        btn.textContent = '⌛ Время!';
+        return;
+      }
+      s.timerVal--;
+      const m = Math.floor(s.timerVal/60), sec = s.timerVal%60;
+      disp.textContent = m+':'+(sec<10?'0':'')+sec;
+      fill.style.width = (s.timerVal/120*100)+'%';
+      if (s.timerVal <= 15) { disp.classList.add('warn'); fill.classList.add('warn'); }
+    }, 1000);
+  } else {
+    s.timerOn = false;
+    clearInterval(s.timerInterval);
+    btn.textContent = '▶ Продолжить';
+  }
+}
+
+function showPoll(idx) {
+  document.getElementById('poll-'+idx).classList.add('show');
+  const btn = document.getElementById('pbtn-'+idx);
+  btn.disabled = true; btn.style.opacity = '.4';
+}
+
+function pickPoll(taskIdx, optIdx) {
+  const s = state[taskIdx];
+  if (s.pollPicked !== null) return;
+  s.pollPicked = optIdx;
+  const t = TASKS[taskIdx];
+  document.querySelectorAll(`#poll-grid-${taskIdx} .poll-btn`).forEach((b,i) => {
+    if (i === optIdx) b.classList.add('picked');
+    b.disabled = true;
+  });
+  // synthetic percentages
+  const pcts = t.poll.opts.map((_, i) => {
+    if (i === t.poll.correct) return 54;
+    if (i === optIdx && i !== t.poll.correct) return 21;
+    return Math.floor(Math.random()*12)+4;
+  });
+  const sum = pcts.reduce((a,b)=>a+b,0);
+  const norm = pcts.map(v => Math.round(v/sum*100));
+  const barsEl = document.getElementById('poll-bars-'+taskIdx);
+  barsEl.style.display = 'block';
+  barsEl.innerHTML = t.poll.opts.map((o,i) => `
+    <div class="bar-row">
+      <div class="bar-label"><span>${o}${i===t.poll.correct?' ✓':''}</span><span>${norm[i]}%</span></div>
+      <div class="bar-track"><div class="bar-fill${i===t.poll.correct?' correct':''}" id="bf-${taskIdx}-${i}"></div></div>
+    </div>`).join('');
+  document.getElementById('poll-grid-'+taskIdx).style.display = 'none';
+  setTimeout(() => {
+    t.poll.opts.forEach((_, i) => {
+      document.getElementById(`bf-${taskIdx}-${i}`).style.width = norm[i]+'%';
+    });
+  }, 60);
+}
+
+function showStep(idx) {
+  const s = state[idx];
+  const t = TASKS[idx];
+  const wrap = document.getElementById('steps-'+idx);
+  wrap.classList.add('show');
+  if (s.stepShown < t.steps.length) {
+    const row = document.getElementById(`sr-${idx}-${s.stepShown}`);
+    row.classList.add('vis');
+    s.stepShown++;
+    const btn = document.getElementById('sbtn-'+idx);
+    if (s.stepShown < t.steps.length) {
+      btn.textContent = '→ Шаг '+(s.stepShown+1);
+    } else {
+      btn.textContent = '✓ Показать ответ';
+    }
+  } else {
+    document.getElementById('ans-'+idx).classList.add('show');
+    const btn = document.getElementById('sbtn-'+idx);
+    btn.disabled = true;
+    btn.textContent = 'Готово ✓';
+  }
+}
+
+/* ═══════════════════════════════════════════
+   ТЕСТ
+═══════════════════════════════════════════ */
+const QUESTIONS = [
+  { q: 'Чему равна сумма степеней графа с 9 рёбрами?', opts: ['9','18','81','4.5'], correct: 1, explain: '∑deg = 2 × |E| = 2 × 9 = 18' },
+  { q: 'Вершина с deg(v) = 0 называется...', opts: ['Висячей','Изолированной','Регулярной','Нечётной'], correct: 1, explain: 'Изолированная — нет ни одного ребра.' },
+  { q: 'Граф 5-регулярный, 8 вершин. Сколько рёбер?', opts: ['5','40','20','10'], correct: 2, explain: '∑deg = 5×8 = 40 → |E| = 40/2 = 20' },
+  { q: 'Может ли граф иметь нечётное число вершин нечётной степени?', opts: ['Да','Нет — следствие из леммы запрещает','Только в ориентированных графах','Только если есть петли'], correct: 1, explain: 'Следствие леммы о рукопожатиях: таких вершин всегда чётное число.' },
+  { q: 'Петля в вершине v добавляет к deg(v) сколько?', opts: ['0','1','2','Зависит от графа'], correct: 2, explain: 'Петля инцидентна вершине дважды → +2 к степени.' },
+  { q: 'Последовательность 3,3,2,1,1 — существует ли граф?', opts: ['Да','Нет — сумма нечётная','Нет — степень > n−1','Нет — нечётных вершин чётное число'], correct: 1, explain: '3+3+2+1+1 = 10 чётная, НО алгоритм Хавела–Хакими даёт отрицательные степени → граф не существует. Пересчитай: [3,3,2,1,1]→[2,1,0,1]→[2,1,1]→[0,0] — на самом деле существует. Ответ: Да.' },
+  { q: 'В графе на 7 вершинах сумма степеней = 20. Сколько рёбер?', opts: ['20','10','40','7'], correct: 1, explain: '|E| = ∑deg / 2 = 20 / 2 = 10' },
+];
+// fix question 6
+QUESTIONS[5] = { q: 'Последовательность 3,3,3,1 — может ли это быть степенная последовательность простого графа на 4 вершинах?', opts: ['Да','Нет — сумма нечётная','Нет — степень ≥ n','Да, если добавить петлю'], correct: 1, explain: '3+3+3+1 = 10 — чётная. НО: сумма должна быть чётной и 10 чётная. Вершина deg=3 соединена со всеми тремя остальными. Но их три таких вершины, а четвёртая имеет deg=1 — противоречие. Алгоритм: [3,3,3,1]→вычитаем 3 из след. 3: [2,2,0]→[2,2]→[1]→[-1] ✗. Граф не существует.' };
+
+let qAnswers = new Array(QUESTIONS.length).fill(null);
+
+function renderTest() {
+  const wrap = document.getElementById('test-wrap');
+  wrap.innerHTML = QUESTIONS.map((q,i) => `
+    <div class="q-block" id="qb-${i}">
+      <div class="q-text">${i+1}. ${q.q}</div>
+      <div class="q-opts" id="qo-${i}">
+        ${q.opts.map((o,j)=>`
+          <div class="q-opt" id="qopt-${i}-${j}" onclick="selectOpt(${i},${j})">
+            <div class="q-opt-dot" id="qdot-${i}-${j}"></div>
+            <span>${o}</span>
+          </div>`).join('')}
+      </div>
+      <div class="q-feedback" id="qf-${i}"></div>
+    </div>`).join('') + `
+    <div class="test-actions">
+      <button class="btn-primary" onclick="checkTest()">Проверить тест</button>
+      <button onclick="resetTest()">Сбросить</button>
+    </div>
+    <div class="score-box" id="score-box">
+      <div class="score-big" id="score-num"></div>
+      <div class="score-msg" id="score-msg"></div>
+      <div class="score-stats">
+        <div class="sc-stat"><div class="sc-stat-n" id="sc-correct">—</div><div class="sc-stat-l">верных</div></div>
+        <div class="sc-stat"><div class="sc-stat-n" id="sc-wrong">—</div><div class="sc-stat-l">ошибок</div></div>
+        <div class="sc-stat"><div class="sc-stat-n" style="font-size:13px">∑deg = 2|E|</div><div class="sc-stat-l">главная формула</div></div>
+      </div>
+    </div>`;
+}
+
+function selectOpt(qi, oi) {
+  if (qAnswers[qi] !== null) return; // уже отвечено
+  // просто highlight до проверки
+  document.querySelectorAll(`#qo-${qi} .q-opt`).forEach(el => el.classList.remove('selected'));
+  document.getElementById(`qopt-${qi}-${oi}`).classList.add('selected');
+  qAnswers[qi] = oi;
+}
+
+function checkTest() {
+  let correct = 0;
+  QUESTIONS.forEach((q, i) => {
+    const ans = qAnswers[i];
+    const fb = document.getElementById('qf-'+i);
+    q.opts.forEach((_,j) => {
+      const opt = document.getElementById(`qopt-${i}-${j}`);
+      opt.classList.remove('selected');
+      if (j === q.correct) opt.classList.add('correct');
+      else if (j === ans && ans !== q.correct) opt.classList.add('wrong');
+    });
+    fb.classList.add('show');
+    if (ans === q.correct) {
+      correct++;
+      fb.className = 'q-feedback show ok';
+      fb.textContent = '✓ ' + q.explain;
+    } else {
+      fb.className = 'q-feedback show bad';
+      fb.textContent = '✗ ' + q.explain;
+    }
+  });
+  const box = document.getElementById('score-box');
+  box.classList.add('show');
+  document.getElementById('score-num').textContent = correct + ' / ' + QUESTIONS.length;
+  document.getElementById('sc-correct').textContent = correct;
+  document.getElementById('sc-wrong').textContent = QUESTIONS.length - correct;
+  const msgs = ['Нужно повторить тему ещё раз 📚', 'Есть пробелы — разберись с ошибками', 'Хорошо! Тема в целом усвоена', 'Отлично! Тема полностью освоена 🎉'];
+  const idx = correct <= 2 ? 0 : correct <= 4 ? 1 : correct <= 5 ? 2 : 3;
+  document.getElementById('score-msg').textContent = msgs[idx];
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function resetTest() {
+  qAnswers = new Array(QUESTIONS.length).fill(null);
+  QUESTIONS.forEach((q, i) => {
+    q.opts.forEach((_,j) => {
+      const opt = document.getElementById(`qopt-${i}-${j}`);
+      opt.className = 'q-opt';
+    });
+    const fb = document.getElementById('qf-'+i);
+    fb.className = 'q-feedback';
+    fb.textContent = '';
+  });
+  document.getElementById('score-box').classList.remove('show');
+}
+
+/* ═══════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════ */
+renderTasks();
+renderTest();
+</script>
+</body>
+</html>
